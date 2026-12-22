@@ -29,13 +29,17 @@ const nextConfig = {
        The last three entries repair a PRE-EXISTING leak, not something this
        change caused: on 2026-12-22 those URLs still appeared in results for the
        query "Saleslights" while returning 404 on production. */
+    /* STATUS CODE: these are true 301s, not 308s. Next emits 308 for
+       `permanent: true`, which search engines do treat as permanent, but the
+       spec'd requirement here is 301 and the status code is externally visible,
+       so each entry sets `statusCode: 301` explicitly. `permanent` and
+       `statusCode` are mutually exclusive — do not reintroduce `permanent`. */
     const toHome = [
       '/gtm-engine',
       '/revenue-infrastructure',
       '/training',
       '/ai-training',
       '/software-development',
-      '/book',
       '/contact',
       '/lab',
       '/pricing',
@@ -44,11 +48,14 @@ const nextConfig = {
     ];
     return [
       // Old static site served the homepage at /index.html too.
-      { source: '/index.html', destination: '/', permanent: true },
-      ...toHome.map((source) => ({ source, destination: '/', permanent: true })),
+      { source: '/index.html', destination: '/', statusCode: 301 },
+      ...toHome.map((source) => ({ source, destination: '/', statusCode: 301 })),
       // Retired AI Lab posts: wildcard so no individual post 404s.
-      { source: '/lab/:slug*', destination: '/', permanent: true },
-      { source: '/venture-partnerships', destination: '/about/', permanent: true },
+      { source: '/lab/:slug*', destination: '/', statusCode: 301 },
+      // The paid session survived the teardown; its surface is now /#book, so
+      // existing inbound booking links land on the booking block, not the top.
+      { source: '/book', destination: '/#book', statusCode: 301 },
+      { source: '/venture-partnerships', destination: '/about/', statusCode: 301 },
     ];
   },
   async headers() {

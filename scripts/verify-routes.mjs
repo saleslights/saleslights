@@ -28,6 +28,8 @@ const MUST = {
     'saleslightslinda.thesherpa.us',
     'Hermes',
     'Nous Research',
+    'Book Time With Nick',
+    '$500',
   ],
   '/about/': ['Nick Krause', 'Saleslights Linda'],
 };
@@ -45,9 +47,12 @@ const MUST_NOT = [
    the strong form: the bare word never opens a sentence or an element. */
 const BARE_LINDA = /(^|[.!?]\s|>\s*)Linda\b/;
 
-/* No price may be rendered on any page. The only surface that carried one was
-   /book/, which is retired — see src/content/site.js. */
+/* The session price appears on ONE surface only. /book/ carried it before the
+   teardown; its surviving surface is the booking block on the homepage. Any
+   price on any other page is a defect. See src/content/site.js. */
 const PRICE = /\$\s?\d/;
+const PRICE_ROUTE = '/';
+const priceSeenOn = [];
 
 const routes = Object.keys(PAGES).map((p) => [p, PAGES[p]]);
 for (const [route, spec] of routes) {
@@ -76,7 +81,7 @@ for (const [route, spec] of routes) {
   const visible = text(html);
   for (const t of MUST[route] || []) if (!visible.includes(t)) fail(route, `missing required copy "${t}"`);
   for (const t of MUST_NOT) if (visible.includes(t)) fail(route, `unsupported claim "${t}"`);
-  if (PRICE.test(visible)) fail(route, `a price is rendered: ${visible.match(PRICE)[0]}`);
+  if (PRICE.test(visible)) priceSeenOn.push(route);
   if (BARE_LINDA.test(visible)) fail(route, 'bare "Linda" in public copy — use "Saleslights Linda"');
 
   /* Exactly two pages in the nav, and the legal pages must not be among them. */
@@ -90,6 +95,17 @@ for (const [route, spec] of routes) {
       if (hrefs.includes(legal)) fail(route, `${legal} must not be in the main nav (footer only)`);
     }
   }
+}
+
+if (priceSeenOn.join() !== PRICE_ROUTE) {
+  fail(PRICE_ROUTE, `the session price must appear on ${PRICE_ROUTE} only, saw: ${priceSeenOn.join(', ') || 'nowhere'}`);
+}
+
+/* The paid session must be reachable: the booking block and its invoice form. */
+{
+  const html = await (await fetch(BASE + '/')).text();
+  if (!/id="book"/.test(html)) fail('/', 'booking block (#book) missing');
+  if (!/action="\/api\/book"/.test(html)) fail('/', 'invoice form not wired to /api/book');
 }
 
 /* Privacy and terms stay reachable, linked from the footer. */
@@ -106,7 +122,7 @@ const REDIRECTS = {
   '/training/': '/',
   '/ai-training/': '/',
   '/software-development/': '/',
-  '/book/': '/',
+  '/book/': '/#book',
   '/contact/': '/',
   '/lab/': '/',
   '/lab/what-is-revenue-infrastructure/': '/',
@@ -117,7 +133,10 @@ const REDIRECTS = {
 };
 for (const [from, to] of Object.entries(REDIRECTS)) {
   const res = await fetch(BASE + from, { redirect: 'manual' });
-  if (res.status !== 301 && res.status !== 308) { fail(from, `expected a permanent redirect, got ${res.status}`); continue; }
+  /* Exactly 301. Next emits 308 for `permanent: true`; the requirement here is
+     301, so this asserts the literal status code rather than "a permanent
+     redirect" — otherwise a silent regression to 308 would pass. */
+  if (res.status !== 301) { fail(from, `expected 301, got ${res.status}`); continue; }
   const loc = (res.headers.get('location') || '').replace(BASE, '');
   if (loc.replace(/\/$/, '') !== to.replace(/\/$/, '')) fail(from, `redirects to ${loc}, expected ${to}`);
 }
@@ -138,6 +157,12 @@ const hp = await fetch(BASE + '/api/subscribe/', { method: 'POST', headers: { 'C
 if (hp.status !== 400) fail('/api/subscribe/', `honeypot ${hp.status}`);
 const bad = await fetch(BASE + '/api/contact/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', email: 'nope' }) });
 if (bad.status !== 400) fail('/api/contact/', `malformed ${bad.status}`);
+const bookForeign = await fetch(BASE + '/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: '{}' });
+if (bookForeign.status !== 403) fail('/api/book/', `foreign origin ${bookForeign.status}`);
+const bookBad = await fetch(BASE + '/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', email: 'nope' }) });
+if (bookBad.status !== 400) fail('/api/book/', `malformed ${bookBad.status}`);
+const bookHp = await fetch(BASE + '/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'A B', email: 'a@b.co', website: 'spam' }) });
+if (bookHp.status !== 400) fail('/api/book/', `honeypot ${bookHp.status}`);
 
 console.log(`${routes.length} routes + ${Object.keys(REDIRECTS).length} redirects checked against ${BASE} (${ENV})`);
 if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
