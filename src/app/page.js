@@ -2,9 +2,10 @@ import Link from 'next/link';
 import LindaDemo from '../components/LindaDemo';
 import LindaConnectionMap from '../components/LindaConnectionMap';
 import ContactForm from '../components/ContactForm';
+import BookInvoiceForm from '../components/BookInvoiceForm';
 import JsonLd, { ORG_ID } from '../components/JsonLd';
 import { MAP_PAYLOAD } from '../content/linda';
-import { LINDA, SURFACES } from '../content/site';
+import { BOOK, LINDA, SURFACES } from '../content/site';
 import { pageMeta } from '../content/seo';
 import { absolute } from '../lib/env';
 
@@ -122,6 +123,29 @@ export default function LindaPlatform() {
                 <p className="muted">{a}</p>
               </details>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* The paid working session. /book/ was retired in the teardown, so this
+          block is its surviving surface and the ONLY place a price appears. */}
+      <section className="section soft" id="book">
+        <div className="wrap split top">
+          <div className="copy">
+            <p className="eyebrow">Work with Nick directly</p>
+            <h2>{BOOK.name}.</h2>
+            <p className="lede">{BOOK.summary}</p>
+            <p className="price">{BOOK.price}<small>{BOOK.duration} working session</small></p>
+            <ol className="steps">
+              {BOOK.steps.map((step) => <li key={step}>{step}</li>)}
+            </ol>
+          </div>
+          <div className="copy">
+            <p className="eyebrow">Good for</p>
+            <ul className="checks">
+              {BOOK.goodFor.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+            <BookInvoiceForm />
           </div>
         </div>
       </section>
