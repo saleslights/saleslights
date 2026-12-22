@@ -18,7 +18,13 @@ const MUST = {
   '/': [
     'Saleslights Linda',
     'AI executes defined work. People own the decisions.',
-    'scripted demonstration',
+    /* The long disclosure paragraph was removed at the owner's request (too
+       long, visually ugly). The demo is still LABELLED as a demonstration via
+       the section eyebrow, and the map still states it is illustrative and not
+       a customer's workspace — both asserted here so the honesty requirement
+       survives the copy change rather than quietly lapsing. */
+    'Demonstration',
+    'not a customer’s workspace',
     'saleslightslinda.thesherpa.us',
     'Hermes',
     'Nous Research',

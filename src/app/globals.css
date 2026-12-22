@@ -375,8 +375,7 @@ button:disabled { cursor: wait; opacity: .7; }
 
 /* ---- The demo panel: icon rail | transcript | step rail ---- */
 .linda-demo { margin-top: 48px; }
-.demo-disclosure { font-size: 14px; color: var(--ink-2); background: var(--paper-2); border-left: 3px solid var(--field-line); padding: 14px 18px; max-width: 86ch; }
-.demo-shell { display: grid; grid-template-columns: 64px minmax(0, 1fr); margin-top: 24px; border: 1px solid var(--line); border-top: 2px solid var(--ink); background: var(--white); }
+.demo-shell { display: grid; grid-template-columns: 64px minmax(0, 1fr); margin-top: 0; border: 1px solid var(--line); border-top: 2px solid var(--ink); background: var(--white); }
 .demo-rail { border-right: 1px solid var(--line); background: var(--paper-2); }
 .demo-rail ul { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0; }
 .demo-rail-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--ink-2); cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
@@ -456,7 +455,6 @@ button:disabled { cursor: wait; opacity: .7; }
 
 /* The accessible DOM fallback. Always shipped, never hidden from keyboards. */
 .map-list { margin-top: 40px; border-top: 1px solid var(--field-line); padding-top: 24px; }
-.map-list-head { font-size: 20px; }
 .map-list-kind { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin-top: 24px; }
 .map-list ul { display: grid; gap: 0; margin-top: 8px; }
 .map-list li { border-bottom: 1px solid var(--line); }
@@ -492,7 +490,6 @@ button:disabled { cursor: wait; opacity: .7; }
 @media (max-width: 699px) {
   .demo-panel { padding: 18px 14px; }
   .demo-tab { padding: 14px 13px; font-size: 13px; }
-  .demo-disclosure { font-size: 13px; padding: 12px 14px; }
   .map-canvas { height: 320px; }
   .faq summary { font-size: 19px; padding-right: 34px; }
 }
@@ -508,3 +505,42 @@ button:disabled { cursor: wait; opacity: .7; }
    page wide at 320px. Measured: the hostname rendered 314px inside a 272px
    column before this rule. */
 code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: .92em; overflow-wrap: anywhere; word-break: break-word; }
+
+/* ---- Stepwise playback controls ---- */
+.demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.demo-progress { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.demo-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-left: auto; }
+.demo-next { min-height: 46px; padding: 12px 22px; }
+.demo-buttons .text-link { background: none; border: 0; cursor: pointer; font: 500 15px/1.4 var(--font); color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--field-line); text-underline-offset: .35em; min-height: 44px; padding: 0 2px; }
+.demo-buttons .text-link:hover:not(:disabled) { color: var(--ink); text-decoration-color: var(--ink); }
+.demo-buttons .text-link:disabled { color: var(--muted); cursor: not-allowed; text-decoration: none; opacity: 1; }
+
+/* Step states. The cue is weight + a left marker, never colour alone:
+   --muted on white measures 5.1:1, so an "ahead" step stays readable. */
+.demo-steps li { border-left: 2px solid transparent; padding-left: 8px; transition: border-color .2s var(--ease), background .2s var(--ease); }
+.demo-steps li.is-current { border-left-color: var(--ink); background: var(--paper-2); }
+.demo-steps li.is-current .demo-step-body strong { font-weight: 600; }
+.demo-steps li.is-done { border-left-color: var(--field-line); }
+.demo-steps li.is-done .demo-step-n::after { content: ' \2713'; color: var(--ink-2); }
+.demo-steps li.is-ahead .demo-step-body strong { color: var(--muted); }
+.demo-steps li.is-ahead .demo-human-tag { opacity: .55; }
+.demo-steps li.is-human.is-current { border-left-color: var(--lamp-deep); }
+
+/* ---- The map's text equivalent, collapsed ---- */
+.map-list { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 0; }
+.map-list > summary { cursor: pointer; list-style: none; padding: 18px 0; font-size: 14px; font-weight: 500; color: var(--ink-2); min-height: 44px; display: flex; align-items: center; gap: 10px; }
+.map-list > summary::-webkit-details-marker { display: none; }
+.map-list > summary::before { content: '+'; font-size: 16px; line-height: 1; color: var(--muted); }
+.map-list[open] > summary::before { content: '\2212'; }
+.map-list > summary:hover { color: var(--ink); }
+.map-list-body { padding-bottom: 12px; }
+.map-outcome { margin-top: 8px; font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 62ch; }
+.map-inspector { min-height: 104px; }
+.map-kind { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+
+@media (max-width: 699px) {
+  .demo-controls { gap: 10px 14px; }
+  .demo-buttons { margin-left: 0; width: 100%; }
+  .demo-next { flex: 1 1 auto; }
+  .map-inspector { min-height: 128px; }
+}

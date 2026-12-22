@@ -16,10 +16,6 @@
  *     chain three independent vendors sell (mizo.tech, ConnectWise, spiritt.ai).
  */
 
-export const DEMO_DISCLOSURE =
-  'A scripted demonstration of how Saleslights Linda works. Not a live run, and not a '
-  + 'customer’s data. Names and records below are invented for the example.';
-
 /* The left icon rail: the platform's real surfaces. Icons only, with
    accessible labels. Each `d` is a simple stroke path drawn in currentColor. */
 export const RAIL = [
@@ -139,60 +135,91 @@ export const RUNS = [
   },
 ];
 
-/* The connection map payload: example workflows, use cases and the business
-   dependencies between them. Illustrative — this is not a customer workspace.
-   Node kinds and edge kinds match the ported platform taxonomy exactly. */
+/* The connection map payload: the HIGH-LEVEL picture, not the plumbing.
+ *
+ * Nodes are concepts and outcomes a reader can care about ("Invoices clear
+ * themselves"), not implementation details ("Exception routing"). Each one
+ * carries an `outcome` line, which is what the inspector leads with, so
+ * clicking a node returns meaning rather than a status badge.
+ *
+ * The ported taxonomy is unchanged, because the renderer depends on it:
+ *   kind  workflow | agent | skill | connector
+ *   edge  step | carries | derives | requires
+ * What changed is what those kinds are used to SAY:
+ *   workflow  -> an outcome the business gets
+ *   agent     -> who owns that outcome
+ *   skill     -> the judgement that makes it trustworthy
+ *   connector -> the system of record it depends on
+ *
+ * Illustrative. This is not a customer workspace.
+ */
 export const MAP_PAYLOAD = {
   nodes: [
-    { id: 'wf-ops', kind: 'workflow', label: 'Invoice exceptions', status: 'active', degree: 6, note: 'Operations' },
-    { id: 'wf-gtm', kind: 'workflow', label: 'Weekly list build', status: 'active', degree: 6, note: 'Sales / GTM' },
-    { id: 'wf-it', kind: 'workflow', label: 'Access requests', status: 'active', degree: 6, note: 'IT' },
-    { id: 'wf-report', kind: 'workflow', label: 'Monday report', status: 'draft', degree: 3, note: 'Draft example' },
+    // Outcomes.
+    { id: 'out-cash', kind: 'workflow', label: 'Invoices clear themselves', status: 'active', degree: 7,
+      outcome: 'Supplier invoices post without anyone chasing them, and only the genuinely ambiguous one reaches a person.' },
+    { id: 'out-pipeline', kind: 'workflow', label: 'Pipeline worked every week', status: 'active', degree: 7,
+      outcome: 'The list is built, researched and ready every week, so selling time goes on conversations instead of admin.' },
+    { id: 'out-access', kind: 'workflow', label: 'People working same day', status: 'active', degree: 7,
+      outcome: 'Access requests are resolved in hours rather than sitting in a shared inbox, without loosening who may approve what.' },
+    { id: 'out-visible', kind: 'workflow', label: 'The business reports itself', status: 'draft', degree: 4,
+      outcome: 'The weekly picture assembles itself from work that already happened, instead of someone rebuilding it by hand. Shown as a draft example.' },
 
-    { id: 'ag-ops', kind: 'agent', label: 'Operations agent', status: 'active', degree: 5 },
-    { id: 'ag-research', kind: 'agent', label: 'Research agent', status: 'active', degree: 5 },
-    { id: 'ag-service', kind: 'agent', label: 'Service agent', status: 'active', degree: 5 },
-    { id: 'ag-review', kind: 'agent', label: 'Review agent', status: 'pending', degree: 4, note: 'Example of a surface still being built' },
+    // Who owns each outcome.
+    { id: 'own-ops', kind: 'agent', label: 'Operations', status: 'active', degree: 5,
+      outcome: 'Owns the back-office run: what posted, what failed, and what a person still needs to decide.' },
+    { id: 'own-growth', kind: 'agent', label: 'Growth', status: 'active', degree: 5,
+      outcome: 'Owns finding and researching who is worth a conversation, and stops short of sending anything.' },
+    { id: 'own-service', kind: 'agent', label: 'Service', status: 'active', degree: 5,
+      outcome: 'Owns requests from people inside the business, from the first message to the written-up resolution.' },
 
-    { id: 'sk-exception', kind: 'skill', label: 'Exception routing', status: 'active', degree: 3 },
-    { id: 'sk-enrich', kind: 'skill', label: 'Record enrichment', status: 'active', degree: 3 },
-    { id: 'sk-verify', kind: 'skill', label: 'Identity verification', status: 'active', degree: 3 },
-    { id: 'sk-approval', kind: 'skill', label: 'Human approval gate', status: 'active', degree: 5 },
-    { id: 'sk-writeback', kind: 'skill', label: 'Write the record back', status: 'active', degree: 4 },
+    // The judgement that makes it trustworthy.
+    { id: 'jdg-approval', kind: 'skill', label: 'A person decides', status: 'active', degree: 6,
+      outcome: 'Anything sensitive waits for a named human approval by default. This is the boundary the whole platform is built around.' },
+    { id: 'jdg-edge', kind: 'skill', label: 'Knows what it does not know', status: 'active', degree: 4,
+      outcome: 'When the work hits something it has not seen, it stops and escalates the specific open question instead of guessing.' },
+    { id: 'jdg-record', kind: 'skill', label: 'Everything is written down', status: 'active', degree: 5,
+      outcome: 'Every run leaves a record of what was done and why, so the next person is not starting from nothing.' },
 
-    { id: 'cn-ledger', kind: 'connector', label: 'Accounting ledger', status: 'connected', degree: 2 },
-    { id: 'cn-crm', kind: 'connector', label: 'CRM', status: 'connected', degree: 3 },
-    { id: 'cn-inbox', kind: 'connector', label: 'Shared inbox', status: 'connected', degree: 2 },
-    { id: 'cn-identity', kind: 'connector', label: 'Identity directory', status: 'connected', degree: 2 },
-    { id: 'cn-docs', kind: 'connector', label: 'Documentation', status: 'absent', degree: 2, note: 'Example of a connector not yet set up' },
+    // Systems of record it depends on.
+    { id: 'sys-money', kind: 'connector', label: 'Where the money lives', status: 'connected', degree: 3,
+      outcome: 'The accounting system of record. Nothing about cash is true until it is true here.' },
+    { id: 'sys-customers', kind: 'connector', label: 'Where customers live', status: 'connected', degree: 4,
+      outcome: 'The CRM. Research and enrichment are written back here rather than into a spreadsheet nobody reads.' },
+    { id: 'sys-people', kind: 'connector', label: 'Who people are', status: 'connected', degree: 3,
+      outcome: 'The identity directory. It is what makes "prove it is really them" possible before any account is touched.' },
+    { id: 'sys-knowledge', kind: 'connector', label: 'What the team knows', status: 'absent', degree: 2,
+      outcome: 'Documentation and runbooks. Shown as NOT connected on purpose: when this is missing, the map says so rather than hiding it.' },
   ],
   edges: [
-    { from: 'wf-ops', to: 'ag-ops', kind: 'step' },
-    { from: 'wf-gtm', to: 'ag-research', kind: 'step' },
-    { from: 'wf-it', to: 'ag-service', kind: 'step' },
-    { from: 'wf-report', to: 'ag-review', kind: 'step' },
+    // Outcome -> owner.
+    { from: 'out-cash', to: 'own-ops', kind: 'step' },
+    { from: 'out-pipeline', to: 'own-growth', kind: 'step' },
+    { from: 'out-access', to: 'own-service', kind: 'step' },
+    { from: 'out-visible', to: 'own-ops', kind: 'step' },
 
-    { from: 'ag-ops', to: 'sk-exception', kind: 'carries' },
-    { from: 'ag-ops', to: 'sk-writeback', kind: 'carries' },
-    { from: 'ag-research', to: 'sk-enrich', kind: 'carries' },
-    { from: 'ag-service', to: 'sk-verify', kind: 'carries' },
-    { from: 'ag-service', to: 'sk-writeback', kind: 'carries' },
-    { from: 'ag-review', to: 'sk-writeback', kind: 'carries' },
+    // Owner -> judgement it applies.
+    { from: 'own-ops', to: 'jdg-edge', kind: 'carries' },
+    { from: 'own-ops', to: 'jdg-record', kind: 'carries' },
+    { from: 'own-growth', to: 'jdg-edge', kind: 'carries' },
+    { from: 'own-service', to: 'jdg-record', kind: 'carries' },
 
-    { from: 'wf-ops', to: 'sk-approval', kind: 'requires' },
-    { from: 'wf-gtm', to: 'sk-approval', kind: 'requires' },
-    { from: 'wf-it', to: 'sk-approval', kind: 'requires' },
-    { from: 'wf-ops', to: 'cn-ledger', kind: 'requires' },
-    { from: 'wf-gtm', to: 'cn-crm', kind: 'requires' },
-    { from: 'wf-it', to: 'cn-inbox', kind: 'requires' },
-    { from: 'wf-it', to: 'cn-identity', kind: 'requires' },
-    { from: 'sk-writeback', to: 'cn-docs', kind: 'requires' },
-    { from: 'sk-enrich', to: 'cn-crm', kind: 'requires' },
-    { from: 'sk-verify', to: 'cn-identity', kind: 'requires' },
+    // Every outcome depends on a human decision.
+    { from: 'out-cash', to: 'jdg-approval', kind: 'requires' },
+    { from: 'out-pipeline', to: 'jdg-approval', kind: 'requires' },
+    { from: 'out-access', to: 'jdg-approval', kind: 'requires' },
 
-    { from: 'ag-review', to: 'ag-ops', kind: 'derives' },
-    { from: 'wf-report', to: 'wf-gtm', kind: 'derives' },
-    { from: 'ag-research', to: 'cn-crm', kind: 'carries' },
-    { from: 'ag-ops', to: 'cn-ledger', kind: 'carries' },
+    // Outcomes depend on systems of record.
+    { from: 'out-cash', to: 'sys-money', kind: 'requires' },
+    { from: 'out-pipeline', to: 'sys-customers', kind: 'requires' },
+    { from: 'out-access', to: 'sys-people', kind: 'requires' },
+    { from: 'jdg-record', to: 'sys-knowledge', kind: 'requires' },
+    { from: 'own-growth', to: 'sys-customers', kind: 'carries' },
+    { from: 'own-ops', to: 'sys-money', kind: 'carries' },
+    { from: 'own-service', to: 'sys-people', kind: 'carries' },
+
+    // What the weekly picture is derived from.
+    { from: 'out-visible', to: 'out-pipeline', kind: 'derives' },
+    { from: 'out-visible', to: 'out-cash', kind: 'derives' },
   ],
 };
