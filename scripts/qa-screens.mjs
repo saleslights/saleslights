@@ -1,15 +1,32 @@
 // Full-page screenshots + overflow/H1/console checks over raw CDP.
 // Usage: node scripts/qa-screens.mjs http://127.0.0.1:3910 OUT_DIR
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, writeFileSync, mkdtempSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import path from 'node:path';
 
 const BASE = process.argv[2] || 'http://127.0.0.1:3910';
 const OUT = process.argv[3] || 'qa';
-const CHROME = process.env.CHROME || path.join(homedir(), '.cache/ms-playwright/chromium-1248/chrome-linux64/chrome');
-const ROUTES = ['/', '/venture-partnerships/', '/gtm-engine/', '/revenue-infrastructure/', '/training/', '/book/', '/about/', '/lab/', '/lab/what-is-revenue-infrastructure/', '/contact/'];
-const VIEWS = [['mobile', 390, 844, 2, true], ['desktop', 1440, 900, 1, false]];
+/* The pinned chromium build number went stale (1248 was not installed while
+   1254/1255 were), which made this script unrunnable without a manual CHROME=
+   override. Resolve the newest installed build instead. */
+function resolveChrome() {
+  if (process.env.CHROME) return process.env.CHROME;
+  const root = path.join(homedir(), '.cache/ms-playwright');
+  const builds = existsSync(root)
+    ? readdirSync(root).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]))
+    : [];
+  for (const b of builds) {
+    const bin = path.join(root, b, 'chrome-linux64/chrome');
+    if (existsSync(bin)) return bin;
+  }
+  throw new Error('No installed Playwright chromium found; set CHROME=<path to chrome>');
+}
+const CHROME = resolveChrome();
+/* The site is two pages in the nav plus the two unlinked legal pages. */
+const ROUTES = ['/', '/about/', '/privacy/', '/terms/'];
+/* The four breakpoints the design bar requires a human to review by eye. */
+const VIEWS = [['w1440', 1440, 900, 1, false], ['w810', 810, 1080, 2, true], ['w390', 390, 844, 2, true], ['w320', 320, 800, 2, true]];
 mkdirSync(OUT, { recursive: true });
 
 const prof = mkdtempSync(path.join(tmpdir(), 'sl-cdp-'));

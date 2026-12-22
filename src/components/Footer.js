@@ -14,7 +14,7 @@ export default function Footer() {
         </div>
         <div className="footer-letter">
           <p className="eyebrow">The Saleslights letter</p>
-          <p className="muted">Field notes from the AI Lab on revenue systems, selling and what is actually working. No more than twice a month.</p>
+          <p className="muted">Occasional notes on what we are learning building and running agent workflows for real businesses. No more than twice a month.</p>
           <Subscribe source="footer" compact />
         </div>
         <nav aria-label="Footer">
@@ -22,8 +22,7 @@ export default function Footer() {
             {NAV.map((item) => (
               <li key={item.href}><Link href={item.href}>{item.label}</Link></li>
             ))}
-            <li><Link href="/book/">Book time with Nick</Link></li>
-            <li><Link href="/contact/">Contact</Link></li>
+            <li><Link href="/#contact">Get in touch</Link></li>
             <li><a href={LINKS.linkedin} rel="noopener">LinkedIn</a></li>
           </ul>
         </nav>

@@ -5,12 +5,32 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { PAGES } from '../src/content/seo.js';
+
+/* The pinned chromium build number went stale (1248 was not installed while
+   1254/1255 were), which made this gate unrunnable without a manual CHROME=
+   override. Resolve the newest installed build instead. */
+function resolveChrome() {
+  if (process.env.CHROME) return process.env.CHROME;
+  const root = path.join(homedir(), '.cache/ms-playwright');
+  const builds = existsSync(root)
+    ? readdirSync(root)
+      .filter((d) => /^chromium-\d+$/.test(d))
+      .sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]))
+    : [];
+  for (const b of builds) {
+    const bin = path.join(root, b, 'chrome-linux64/chrome');
+    if (existsSync(bin)) return bin;
+  }
+  throw Error('No installed Playwright chromium found; set CHROME=<path to chrome>');
+}
 
 const base = process.argv[2] || 'http://127.0.0.1:3910';
 const health = await fetch(base + '/api/health/').then(r => r.json());
 assert.equal(health.env, 'staging', 'Use an isolated staging-mode build');
 const profile = await mkdtemp(path.join(tmpdir(), 'saleslights-menu-'));
-const chrome = spawn(process.env.CHROME || path.join(homedir(), '.cache/ms-playwright/chromium-1248/chrome-linux64/chrome'), ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
+const chrome = spawn(resolveChrome(), ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
 let ws;
 try {
   const url = await new Promise((resolve, reject) => {
@@ -47,11 +67,11 @@ try {
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }, s);
   await until(`document.querySelector('details.menu').open`);
   console.log('PASS native menu opens with Enter');
-  const point = await ev(`(() => { const a=document.querySelector('details.menu a[href="/training/"]'); const r=a.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
+  const point = await ev(`(() => { const a=document.querySelector('details.menu a[href="/about/"]'); const r=a.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 }, s);
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 }, s);
-  await until(`location.pathname === '/training/' && document.querySelector('h1')?.textContent === 'Sales Training'`);
-  console.log('PASS visible mobile link reaches training');
+  await until(`location.pathname === '/about/' && document.querySelector('h1')?.textContent === ${JSON.stringify(PAGES['/about/'].h1)}`);
+  console.log('PASS visible mobile link reaches about');
   assert.equal(await ev(`document.querySelector('details.menu').open`), false, 'Mobile menu must close after client navigation');
   console.log('PASS menu closes after navigation');
 } finally {

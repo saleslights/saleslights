@@ -9,6 +9,14 @@
   --font: 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --wrap: 1400px; --gutter: clamp(24px, 5vw, 72px); --section: clamp(80px, 8.4vw, 128px);
   --ease: cubic-bezier(.22, .61, .36, 1);
+  /* Connection-map palette. Added to the TOKEN LAYER on purpose: the map reads
+     these at runtime with getComputedStyle, so no colour literal lives in the
+     component. Measured contrast against --map-surface (#F2EFE6):
+       workflow  #1F6B3F  5.65:1   agent     #974408  5.81:1
+       skill     #1D4E89  7.30:1   connector #6B2D7A  8.01:1
+     All four clear 4.5:1, so they are safe as text as well as graphics. */
+  --map-workflow: #1F6B3F; --map-agent: #974408; --map-skill: #1D4E89; --map-connector: #6B2D7A;
+  --map-surface: #F2EFE6;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 108px; }
@@ -18,7 +26,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .24em
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
 ::selection { background: var(--lamp); color: var(--ink); }
-h1, h2, h3, h4 { font-weight: 400; letter-spacing: -.045em; line-height: 1.06; margin: 0; text-wrap: balance; }
+h1, h2, h3, h4 { font-weight: 400; letter-spacing: -.045em; line-height: 1.06; margin: 0; text-wrap: balance; overflow-wrap: break-word; }
 h1 { font-size: clamp(48px, 7.6vw, 108px); }
 h2 { font-size: clamp(36px, 4.2vw, 60px); }
 h3 { font-size: clamp(23px, 2.1vw, 30px); letter-spacing: -.025em; line-height: 1.2; }
@@ -37,8 +45,12 @@ ul { margin: 0; padding: 0; list-style: none; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
 .sr-only, .hp { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.skip { position: absolute; left: -9999px; }
-.skip:focus { left: 16px; top: 16px; background: var(--ink); color: var(--paper); padding: 10px 14px; z-index: 50; }
+/* Off-screen until focused. `left: -9999px` was creating real out-of-flow
+   geometry and a ~10px horizontal overflow at 320px (measured on the base SHA
+   too, so this fixes a pre-existing defect). The clip technique hides it
+   without contributing any scroll area. */
+.skip { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.skip:focus { left: 16px; top: 16px; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; background: var(--ink); color: var(--paper); padding: 10px 14px; z-index: 50; }
 .staging-bar { background: var(--paper-2); color: var(--ink-2); text-align: center; font-size: 12px; padding: 7px 20px; line-height: 1.5; border-bottom: 1px solid var(--line); }
 .mark { color: var(--ink); flex: none; }
 .mark-dot { fill: var(--lamp); stroke: var(--lamp-deep); stroke-width: .8; }
@@ -354,3 +366,181 @@ button:disabled { cursor: wait; opacity: .7; }
 .venture-portfolio h3 { font-size: 25px; }
 .venture-portfolio p { margin-top: 10px; max-width: 52ch; }
 @media (min-width: 1080px) { .venture-loop { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; } .venture-loop li { display: block; padding: 22px 0; } .venture-loop .n { display: block; margin-bottom: 26px; } }
+
+
+/* ============================================================== Saleslights Linda
+   Demo panel, connection map and the platform page's own sections.
+   Uses the existing editorial vocabulary: paper, ink, rules, no cards with
+   rounded glow. New colours live in the token layer at the top of this file. */
+
+/* ---- The demo panel: icon rail | transcript | step rail ---- */
+.linda-demo { margin-top: 48px; }
+.demo-shell { display: grid; grid-template-columns: 64px minmax(0, 1fr); margin-top: 0; border: 1px solid var(--line); border-top: 2px solid var(--ink); background: var(--white); }
+.demo-rail { border-right: 1px solid var(--line); background: var(--paper-2); }
+.demo-rail ul { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0; }
+.demo-rail-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--ink-2); cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
+.demo-rail-btn svg { width: 21px; height: 21px; }
+.demo-rail-btn:hover { background: var(--white); color: var(--ink); border-color: var(--line); }
+/* Current state needs a cue that is not colour alone: the lamp fill measures
+   only 1.04:1 against the rail background, so the state is carried by a solid
+   ink border (18.22:1) plus aria-pressed, with the lamp fill as reinforcement. */
+.demo-rail-btn.is-current { background: var(--lamp); border-color: var(--ink); color: var(--ink); }
+.demo-body { min-width: 0; }
+.demo-tabs { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--line); }
+.demo-tab { appearance: none; background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 16px 20px; min-height: 52px; font: 500 14px/1.4 var(--font); color: var(--muted); cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+.demo-tab:hover { color: var(--ink); background: var(--paper-2); }
+.demo-tab.is-active { color: var(--ink); border-bottom-color: var(--ink); }
+.demo-panel { padding: clamp(20px, 2.4vw, 32px); }
+.demo-title { font-size: clamp(22px, 2vw, 29px); max-width: 30ch; }
+.demo-split { display: grid; gap: 32px; margin-top: 26px; }
+.demo-split > * { min-width: 0; }
+
+.demo-transcript { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.demo-line { display: grid; gap: 5px; padding: 14px 16px; border: 1px solid var(--line); }
+.demo-line p { font-size: 16px; line-height: 1.55; }
+.demo-who { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.demo-you { background: var(--paper-2); margin-right: clamp(0px, 6%, 56px); }
+.demo-linda { background: var(--white); border-left: 2px solid var(--lamp-deep); margin-left: clamp(0px, 6%, 56px); }
+.demo-line-outcome { border-left: 2px solid var(--ink); background: var(--paper-2); }
+.demo-line-outcome p { font-weight: 500; }
+
+.demo-steps { border-top: 1px solid var(--field-line); padding-top: 18px; }
+.demo-steps ol { list-style: none; margin: 14px 0 0; padding: 0; display: grid; }
+.demo-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 4px 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.demo-steps li.is-human { background: var(--paper-2); padding-left: 10px; padding-right: 10px; }
+.demo-step-n { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; padding-top: 4px; }
+.demo-step-body { display: grid; gap: 4px; }
+.demo-step-body strong { font-weight: 500; font-size: 16px; letter-spacing: -.01em; }
+.demo-human-tag { justify-self: start; margin-top: 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; background: var(--lamp); border: 1px solid var(--field-line); color: var(--ink); padding: 3px 8px; }
+
+.demo-outcome { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--field-line); }
+.demo-outcome p:not(.eyebrow) { font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; max-width: 62ch; margin-top: 8px; }
+.demo-why { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 16px; }
+.demo-why summary { cursor: pointer; font-size: 14px; font-weight: 500; min-height: 44px; display: flex; align-items: center; }
+.demo-why p { margin-top: 8px; font-size: 15px; max-width: 76ch; }
+.demo-intro .copy + .copy { min-width: 0; }
+
+@media (min-width: 980px) {
+  .demo-split { grid-template-columns: 1.25fr .9fr; gap: 6%; align-items: start; }
+  .demo-steps { border-top: 0; padding-top: 0; }
+}
+
+/* ---- The connection map ---- */
+.linda-map { margin-top: 44px; }
+.map-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--field-line); }
+.map-summary { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 16px 0; font-size: 14px; color: var(--ink-2); }
+.map-legend li { display: inline-flex; align-items: center; gap: 8px; }
+.map-swatch { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.map-swatch-workflow { background: var(--map-workflow); }
+.map-swatch-agent { background: var(--map-agent); }
+.map-swatch-skill { background: var(--map-skill); }
+.map-swatch-connector { background: var(--map-connector); }
+.map-stage { border: 1px solid var(--line); background: var(--map-surface); }
+.map-canvas { display: block; width: 100%; height: clamp(320px, 52vh, 560px); touch-action: none; cursor: grab; }
+.map-canvas:active { cursor: grabbing; }
+.map-canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.map-inspector { margin-top: 16px; min-height: 76px; padding: 14px 16px; background: var(--paper-2); border-left: 3px solid var(--field-line); }
+.map-inspector-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.map-inspector-head strong { font-size: 18px; font-weight: 500; letter-spacing: -.02em; }
+.map-kind { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.map-kind-workflow { color: var(--map-workflow); }
+.map-kind-agent { color: var(--map-agent); }
+.map-kind-skill { color: var(--map-skill); }
+.map-kind-connector { color: var(--map-connector); }
+.map-inspector-edges { margin-top: 10px; display: grid; gap: 3px; font-size: 14px; color: var(--ink-2); }
+.map-caption { margin-top: 14px; max-width: 76ch; }
+.map-empty { padding: 32px; background: var(--paper-2); border-left: 3px solid var(--field-line); }
+.map-empty p { margin-top: 8px; max-width: 56ch; }
+
+/* The accessible DOM fallback. Always shipped, never hidden from keyboards. */
+.map-list { margin-top: 40px; border-top: 1px solid var(--field-line); padding-top: 24px; }
+.map-list-kind { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin-top: 24px; }
+.map-list ul { display: grid; gap: 0; margin-top: 8px; }
+.map-list li { border-bottom: 1px solid var(--line); }
+.map-list-item { display: grid; gap: 2px; padding: 12px 10px 12px 0; }
+.map-list-item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.map-list-item strong { font-weight: 500; font-size: 16px; }
+.map-list-edges { font-size: 14px; color: var(--ink-2); }
+.map-list-edges li { padding: 9px 0; }
+
+/* ---- Platform page sections ---- */
+.linda-hero h1 { max-width: 14ch; }
+.deploy-points { display: grid; border-top: 1px solid var(--field-line); }
+.deploy-points > div { padding: 22px 0; border-bottom: 1px solid var(--line); }
+.deploy-points h3 { font-size: 21px; }
+.deploy-points p { margin-top: 7px; max-width: 52ch; }
+.faq { margin-top: 36px; border-top: 1px solid var(--field-line); }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary { cursor: pointer; list-style: none; padding: 24px 40px 24px 0; font-size: clamp(19px, 1.8vw, 24px); letter-spacing: -.025em; position: relative; min-height: 44px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ''; position: absolute; right: 6px; top: 32px; width: 12px; height: 2px; background: var(--ink); }
+.faq summary::before { content: ''; position: absolute; right: 11px; top: 27px; width: 2px; height: 12px; background: var(--ink); transition: transform .2s var(--ease); }
+.faq details[open] summary::before { transform: rotate(90deg); opacity: 0; }
+.faq p { padding-bottom: 26px; max-width: 76ch; font-size: 17px; }
+.closing .contact-form { margin-top: 0; }
+.domain .out { color: var(--ink-2); }
+
+@media (max-width: 979px) {
+  .demo-shell { grid-template-columns: 52px minmax(0, 1fr); }
+  .demo-rail ul { padding: 10px 0; }
+  .demo-rail-btn { width: 40px; height: 40px; }
+  .demo-you, .demo-linda { margin-left: 0; margin-right: 0; }
+}
+@media (max-width: 699px) {
+  .demo-panel { padding: 18px 14px; }
+  .demo-tab { padding: 14px 13px; font-size: 13px; }
+  .map-canvas { height: 320px; }
+  .faq summary { font-size: 19px; padding-right: 34px; }
+}
+@media (max-width: 379px) {
+  .demo-shell { grid-template-columns: 44px minmax(0, 1fr); }
+  .demo-rail-btn { width: 34px; height: 34px; }
+  .demo-rail-btn svg { width: 18px; height: 18px; }
+  .demo-tab { padding: 13px 9px; }
+  .demo-line { padding: 12px 12px; }
+}
+
+/* Long unbreakable technical tokens (deployment hostnames) must not push the
+   page wide at 320px. Measured: the hostname rendered 314px inside a 272px
+   column before this rule. */
+code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: .92em; overflow-wrap: anywhere; word-break: break-word; }
+
+/* ---- Stepwise playback controls ---- */
+.demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.demo-progress { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.demo-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-left: auto; }
+.demo-next { min-height: 46px; padding: 12px 22px; }
+.demo-buttons .text-link { background: none; border: 0; cursor: pointer; font: 500 15px/1.4 var(--font); color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--field-line); text-underline-offset: .35em; min-height: 44px; padding: 0 2px; }
+.demo-buttons .text-link:hover:not(:disabled) { color: var(--ink); text-decoration-color: var(--ink); }
+.demo-buttons .text-link:disabled { color: var(--muted); cursor: not-allowed; text-decoration: none; opacity: 1; }
+
+/* Step states. The cue is weight + a left marker, never colour alone:
+   --muted on white measures 5.1:1, so an "ahead" step stays readable. */
+.demo-steps li { border-left: 2px solid transparent; padding-left: 8px; transition: border-color .2s var(--ease), background .2s var(--ease); }
+.demo-steps li.is-current { border-left-color: var(--ink); background: var(--paper-2); }
+.demo-steps li.is-current .demo-step-body strong { font-weight: 600; }
+.demo-steps li.is-done { border-left-color: var(--field-line); }
+.demo-steps li.is-done .demo-step-n::after { content: ' \2713'; color: var(--ink-2); }
+.demo-steps li.is-ahead .demo-step-body strong { color: var(--muted); }
+.demo-steps li.is-ahead .demo-human-tag { opacity: .55; }
+.demo-steps li.is-human.is-current { border-left-color: var(--lamp-deep); }
+
+/* ---- The map's text equivalent, collapsed ---- */
+.map-list { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 0; }
+.map-list > summary { cursor: pointer; list-style: none; padding: 18px 0; font-size: 14px; font-weight: 500; color: var(--ink-2); min-height: 44px; display: flex; align-items: center; gap: 10px; }
+.map-list > summary::-webkit-details-marker { display: none; }
+.map-list > summary::before { content: '+'; font-size: 16px; line-height: 1; color: var(--muted); }
+.map-list[open] > summary::before { content: '\2212'; }
+.map-list > summary:hover { color: var(--ink); }
+.map-list-body { padding-bottom: 12px; }
+.map-outcome { margin-top: 8px; font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 62ch; }
+.map-inspector { min-height: 104px; }
+.map-kind { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+
+@media (max-width: 699px) {
+  .demo-controls { gap: 10px 14px; }
+  .demo-buttons { margin-left: 0; width: 100%; }
+  .demo-next { flex: 1 1 auto; }
+  .map-inspector { min-height: 128px; }
+}

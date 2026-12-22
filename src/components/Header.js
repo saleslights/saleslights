@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Mark from './Mark';
 import MobileMenu from './MobileMenu';
-import { BOOK, NAV } from '../content/site';
+import { NAV } from '../content/site';
 
 function Links() {
   return (
@@ -9,7 +9,7 @@ function Links() {
       {NAV.map((item) => (
         <li key={item.href}><Link href={item.href}>{item.label}</Link></li>
       ))}
-      <li className="nav-cta"><Link href="/book/">{BOOK.cta}</Link></li>
+      <li className="nav-cta"><Link href="/#contact">Get in touch</Link></li>
     </ul>
   );
 }
