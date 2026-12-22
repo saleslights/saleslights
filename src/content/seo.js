@@ -15,8 +15,8 @@
      they are linked from the footer only. DO NOT DELETE THEM. */
 export const PAGES = {
   '/': {
-    title: 'Saleslights Linda — AI agent platform, deployed for you',
-    description: 'Saleslights Linda builds and runs the agents, skills and workflows a business actually needs. Deployed to your own instance and operated with you. See real example runs.',
+    title: 'Saleslights Linda — Self-Hosted AI Agent Platform, Deployed for You',
+    description: 'Saleslights Linda is a self-hosted AI agent platform: the agents, skills and workflows a business needs, deployed to your own instance and operated with a person approving key decisions.',
     h1: 'Saleslights Linda',
   },
   '/about/': {
