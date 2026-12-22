@@ -6,11 +6,11 @@ import { CANONICAL_ORIGIN, IS_PRODUCTION, SITE_URL } from '../lib/env';
 import { LINKS } from '../content/site';
 
 const DESCRIPTION =
-  'Saleslights Linda builds and runs the agents, skills and workflows a business actually needs. Deployed to your own instance and operated with you.';
+  'Saleslights Linda is a self-hosted AI agent platform: the agents, skills and workflows a business needs, deployed to your own instance and operated with a person approving key decisions.';
 
 export const metadata = {
   metadataBase: new URL(CANONICAL_ORIGIN),
-  title: { default: 'Saleslights Linda — AI agent platform, deployed for you', template: '%s | Saleslights' },
+  title: { default: 'Saleslights Linda — Self-Hosted AI Agent Platform, Deployed for You', template: '%s | Saleslights' },
   description: DESCRIPTION,
   applicationName: 'Saleslights',
   authors: [{ name: 'Nick Krause', url: `${CANONICAL_ORIGIN}/about/` }],
@@ -26,7 +26,7 @@ export const metadata = {
     type: 'website',
     siteName: 'Saleslights',
     url: CANONICAL_ORIGIN,
-    title: 'Saleslights Linda — AI agent platform, deployed for you',
+    title: 'Saleslights Linda — Self-Hosted AI Agent Platform, Deployed for You',
     description: DESCRIPTION,
     locale: 'en_US',
     images: [{ url: '/brand/og-default-1200x630.png', width: 1200, height: 630, alt: 'Saleslights' }],

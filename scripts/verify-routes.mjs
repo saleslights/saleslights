@@ -28,8 +28,12 @@ const MUST = {
     'saleslightslinda.thesherpa.us',
     'Hermes',
     'Nous Research',
-    'Book Time With Nick',
-    '$500',
+    /* AEO/GEO answer block + keyword surface (see seo-research.md §AEO). */
+    'What is Saleslights Linda?',
+    'self-hosted AI agent platform',
+    'white-label AI agents',
+    'managed AI agents',
+    'AI agents for business operations',
   ],
   '/about/': ['Nick Krause', 'Saleslights Linda'],
 };
@@ -47,12 +51,9 @@ const MUST_NOT = [
    the strong form: the bare word never opens a sentence or an element. */
 const BARE_LINDA = /(^|[.!?]\s|>\s*)Linda\b/;
 
-/* The session price appears on ONE surface only. /book/ carried it before the
-   teardown; its surviving surface is the booking block on the homepage. Any
-   price on any other page is a defect. See src/content/site.js. */
+/* No price is rendered anywhere. The paid session was retired, briefly
+   restored, then retired again — final state has no paid surface. */
 const PRICE = /\$\s?\d/;
-const PRICE_ROUTE = '/';
-const priceSeenOn = [];
 
 const routes = Object.keys(PAGES).map((p) => [p, PAGES[p]]);
 for (const [route, spec] of routes) {
@@ -81,7 +82,7 @@ for (const [route, spec] of routes) {
   const visible = text(html);
   for (const t of MUST[route] || []) if (!visible.includes(t)) fail(route, `missing required copy "${t}"`);
   for (const t of MUST_NOT) if (visible.includes(t)) fail(route, `unsupported claim "${t}"`);
-  if (PRICE.test(visible)) priceSeenOn.push(route);
+  if (PRICE.test(visible)) fail(route, `a price is rendered: ${visible.match(PRICE)[0]}`);
   if (BARE_LINDA.test(visible)) fail(route, 'bare "Linda" in public copy — use "Saleslights Linda"');
 
   /* Exactly two pages in the nav, and the legal pages must not be among them. */
@@ -97,15 +98,23 @@ for (const [route, spec] of routes) {
   }
 }
 
-if (priceSeenOn.join() !== PRICE_ROUTE) {
-  fail(PRICE_ROUTE, `the session price must appear on ${PRICE_ROUTE} only, saw: ${priceSeenOn.join(', ') || 'nowhere'}`);
-}
-
-/* The paid session must be reachable: the booking block and its invoice form. */
+/* The booking flow must be fully absent: no block, no form, no endpoint. */
 {
   const html = await (await fetch(BASE + '/')).text();
-  if (!/id="book"/.test(html)) fail('/', 'booking block (#book) missing');
-  if (!/action="\/api\/book"/.test(html)) fail('/', 'invoice form not wired to /api/book');
+  if (/id="book"/.test(html)) fail('/', 'booking block (#book) still present');
+  if (/\/api\/book/.test(html)) fail('/', 'booking endpoint still referenced');
+}
+const bookGone = await fetch(BASE + '/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+if (bookGone.status !== 404) fail('/api/book/', `endpoint should 404, got ${bookGone.status}`);
+
+/* AEO/GEO: the page must actually carry FAQPage schema mirroring the visible
+   FAQ, and a speakable spec pointing at the answer block. SISTRIX's 96,418-URL
+   study: FAQPage schema is one of the few structured-data types with a
+   measurable citation lift (1.5x); llms.txt / HowTo / QAPage show none. */
+{
+  const html = await (await fetch(BASE + '/')).text();
+  if (!/application\/ld\+json">([\s\S]*?)"@type":"FAQPage"/.test(html)) fail('/', 'FAQPage JSON-LD missing');
+  if (!/"@type":"SpeakableSpecification"/.test(html)) fail('/', 'speakable JSON-LD missing');
 }
 
 /* Privacy and terms stay reachable, linked from the footer. */
@@ -122,7 +131,7 @@ const REDIRECTS = {
   '/training/': '/',
   '/ai-training/': '/',
   '/software-development/': '/',
-  '/book/': '/#book',
+  '/book/': '/',
   '/contact/': '/',
   '/lab/': '/',
   '/lab/what-is-revenue-infrastructure/': '/',
@@ -157,12 +166,6 @@ const hp = await fetch(BASE + '/api/subscribe/', { method: 'POST', headers: { 'C
 if (hp.status !== 400) fail('/api/subscribe/', `honeypot ${hp.status}`);
 const bad = await fetch(BASE + '/api/contact/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', email: 'nope' }) });
 if (bad.status !== 400) fail('/api/contact/', `malformed ${bad.status}`);
-const bookForeign = await fetch(BASE + '/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: '{}' });
-if (bookForeign.status !== 403) fail('/api/book/', `foreign origin ${bookForeign.status}`);
-const bookBad = await fetch(BASE + '/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', email: 'nope' }) });
-if (bookBad.status !== 400) fail('/api/book/', `malformed ${bookBad.status}`);
-const bookHp = await fetch(BASE + '/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'A B', email: 'a@b.co', website: 'spam' }) });
-if (bookHp.status !== 400) fail('/api/book/', `honeypot ${bookHp.status}`);
 
 console.log(`${routes.length} routes + ${Object.keys(REDIRECTS).length} redirects checked against ${BASE} (${ENV})`);
 if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
