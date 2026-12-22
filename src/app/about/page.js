@@ -1,7 +1,5 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import TriadDiagram from '../../components/TriadDiagram';
-import Closing from '../../components/Closing';
 import JsonLd, { ORG_ID, PERSON_ID } from '../../components/JsonLd';
 import { LINKS, TRIAD } from '../../content/site';
 import { pageMeta } from '../../content/seo';
@@ -19,7 +17,7 @@ export default function About() {
           <div className="copy">
             <p className="eyebrow">About</p>
             <h1>Founder‑led. System‑backed.</h1>
-            <p className="lede">Saleslights is Nick Krause, the Saleslights GTM platform and a delivery team working the same account at the same time.</p>
+            <p className="lede">Saleslights is Nick Krause, the Saleslights Linda platform and a delivery team working the same account at the same time.</p>
           </div>
           <div>
             <div className="portrait"><Image src="/media/nick-krause-founder.webp" alt="Nick Krause" width={671} height={1200} sizes="(max-width: 900px) 80vw, 40vw" priority /></div>
@@ -37,7 +35,7 @@ export default function About() {
           <div className="copy">
             <p className="lede">Nick Krause is the founder of Saleslights, bringing experience in enterprise technology sales, government-sector research and building Sherpa to a new question: how much of a real business can AI responsibly operate?</p>
             <p>His career runs through senior sales engineering and quota-carrying roles — leading opportunity meetings with deep technical expertise while account teams managed the stakeholders. He founded Sherpa to help government contractors navigate cybersecurity compliance; a February 2024 announcement reported AdRem Systems’ acquisition of Sherpa assets and named Nick as Sherpa’s former CEO and founder of Saleslights.</p>
-            <p>Today he leads Saleslights from New York: GTM strategy and sales engineering for clients, in-market representation, and the agentic engineering behind the Saleslights platform, which also runs go-to-market for portfolio companies including FindUrLawyer, VideoFunker and InfernoBlue.</p>
+            <p>Today he leads Saleslights from New York: GTM strategy and sales engineering for clients, in-market representation, and the agentic engineering behind the Saleslights Linda platform, which also runs go-to-market for portfolio companies including FindUrLawyer, VideoFunker and InfernoBlue.</p>
             <p>He works in English, Spanish and Portuguese.</p>
             <ul className="disciplines">
               {DISCIPLINES.map((d) => <li key={d}>{d}</li>)}
@@ -48,7 +46,7 @@ export default function About() {
       </section>
 
       <section className="section soft">
-        <div className="wrap split">
+        <div className="wrap">
           <div className="copy">
             <p className="eyebrow">How the work is done</p>
             <h2>A triad, not a hand-off.</h2>
@@ -56,7 +54,6 @@ export default function About() {
               {TRIAD.map(([h, p]) => <div key={h}><h3>{h}</h3><p className="muted" style={{ marginTop: 6 }}>{p}</p></div>)}
             </div>
           </div>
-          <div><TriadDiagram /></div>
         </div>
       </section>
 
@@ -72,7 +69,18 @@ export default function About() {
         </div>
       </section>
 
-      <Closing title="Meet Nick." text="One paid hour. Bring the problem; leave with a point of view." />
+      <section className="closing">
+        <div className="wrap closing-inner">
+          <div>
+            <h2>Talk to Nick.</h2>
+            <p className="lede">Bring the problem. If Saleslights Linda is the right answer we will say how we would deploy it, and if it is not we will say that too.</p>
+            <div className="actions">
+              <Link className="button" href="/#contact">Get in touch</Link>
+              <a className="text-link" href={LINKS.introCall} rel="noopener">Book an intro call</a>
+            </div>
+          </div>
+        </div>
+      </section>
       <JsonLd data={{
         '@type': 'Person', '@id': PERSON_ID, name: 'Nick Krause', jobTitle: 'Founder', worksFor: { '@id': ORG_ID }, url: absolute('/about/'),
         image: absolute('/media/nick-krause-founder.webp'), sameAs: [LINKS.linkedin], knowsLanguage: ['en', 'es', 'pt'], knowsAbout: DISCIPLINES,

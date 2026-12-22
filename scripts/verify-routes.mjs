@@ -1,8 +1,10 @@
 // Route gate. Usage: BASE_URL=http://127.0.0.1:3910 EXPECT_ENV=staging node scripts/verify-routes.mjs
 // Checks every contract route: 200, exactly one H1 matching seo.js, title, meta description,
 // canonical on saleslights.com, JSON-LD parses, every <img> has alt, and indexing policy per env.
+// Also asserts the two-page information architecture: the nav carries exactly two page links,
+// every retired URL 301s instead of 404ing, privacy and terms stay live but out of the nav,
+// the sitemap advertises no retired URL, and no price string is rendered anywhere.
 import { PAGES } from '../src/content/seo.js';
-import { POSTS } from '../src/content/posts.js';
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:3910').replace(/\/$/, '');
 const ENV = process.env.EXPECT_ENV || 'staging';
@@ -11,24 +13,37 @@ const failures = [];
 const fail = (route, msg) => failures.push(`${route}: ${msg}`);
 const text = (html) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 
-/* Copy contract: exact owner wording that must appear, and claims the truth canon does not support. */
+/* Copy contract: wording that must appear, and claims the truth canon does not support. */
 const MUST = {
-  '/venture-partnerships/': ['AI-native venture operator', 'negotiated equity partnerships', 'separate company data and permissions', 'InfernoBlue'],
-  '/': ['SALESLIGHTS · AI-NATIVE VENTURE OPERATOR', 'AI executes defined work. People own the decisions.', 'Venture partnerships'],
-  '/gtm-engine/': ['Saleslights - GTM Engine & Sales Professional', '$5,999–$13,999'],
-  '/training/': ['Sales Training'],
-  '/ai-training/': ['AI Training', 'Security', 'Finance'],
-  '/software-development/': ['Nick Krause', 'forward-deployed engineer', 'full-stack', '$5,999–$13,999', '$18,999', '$29,999', 'per month', 'scope'],
-  '/book/': ['$500'],
-  '/revenue-infrastructure/': ['$7.5K–$20K', '$50K–$100K+'],
+  '/': [
+    'Saleslights Linda',
+    'AI executes defined work. People own the decisions.',
+    'scripted demonstration',
+    'saleslightslinda.thesherpa.us',
+    'Hermes',
+    'Nous Research',
+  ],
+  '/about/': ['Nick Krause', 'Saleslights Linda'],
 };
-const MUST_NOT = ['Annual managed infrastructure available', '~$8K', 'led sales engineering', 'guaranteed meetings', '$250'];
-/* Owner rule: the session price appears on /book/ only; every other booking CTA is unpriced. */
-const SESSION_PRICE = '$500';
-const SESSION_PRICE_ROUTE = '/book/';
-const sessionPriceSeenOn = [];
 
-const routes = [...Object.keys(PAGES).map((p) => [p, PAGES[p]]), ...POSTS.map((p) => [`/lab/${p.slug}/`, { h1: p.title, description: p.dek }])];
+const MUST_NOT = [
+  'Annual managed infrastructure available',
+  '~$8K',
+  'led sales engineering',
+  'guaranteed meetings',
+  'fully autonomous',
+  'our clients include',
+];
+
+/* The product is "Saleslights Linda" in public copy, never bare "Linda". Assert
+   the strong form: the bare word never opens a sentence or an element. */
+const BARE_LINDA = /(^|[.!?]\s|>\s*)Linda\b/;
+
+/* No price may be rendered on any page. The only surface that carried one was
+   /book/, which is retired — see src/content/site.js. */
+const PRICE = /\$\s?\d/;
+
+const routes = Object.keys(PAGES).map((p) => [p, PAGES[p]]);
 for (const [route, spec] of routes) {
   const res = await fetch(BASE + route, { redirect: 'manual' });
   const html = await res.text();
@@ -55,14 +70,59 @@ for (const [route, spec] of routes) {
   const visible = text(html);
   for (const t of MUST[route] || []) if (!visible.includes(t)) fail(route, `missing required copy "${t}"`);
   for (const t of MUST_NOT) if (visible.includes(t)) fail(route, `unsupported claim "${t}"`);
-  if (visible.includes(SESSION_PRICE)) sessionPriceSeenOn.push(route);
+  if (PRICE.test(visible)) fail(route, `a price is rendered: ${visible.match(PRICE)[0]}`);
+  if (BARE_LINDA.test(visible)) fail(route, 'bare "Linda" in public copy — use "Saleslights Linda"');
+
+  /* Exactly two pages in the nav, and the legal pages must not be among them. */
+  const nav = (html.match(/<nav class="nav-desktop"[\s\S]*?<\/nav>/) || [])[0] || '';
+  if (!nav) fail(route, 'primary nav not found');
+  else {
+    const hrefs = [...nav.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    const pageHrefs = hrefs.filter((h) => !h.includes('#'));
+    if (pageHrefs.length !== 2) fail(route, `nav must carry exactly 2 page links, got ${pageHrefs.length}: ${pageHrefs.join(', ')}`);
+    for (const legal of ['/privacy/', '/terms/']) {
+      if (hrefs.includes(legal)) fail(route, `${legal} must not be in the main nav (footer only)`);
+    }
+  }
 }
-if (sessionPriceSeenOn.join() !== SESSION_PRICE_ROUTE) {
-  fail(SESSION_PRICE_ROUTE, `session price ${SESSION_PRICE} must appear on ${SESSION_PRICE_ROUTE} only, saw: ${sessionPriceSeenOn.join(', ') || 'nowhere'}`);
+
+/* Privacy and terms stay reachable, linked from the footer. */
+const home = await (await fetch(BASE + '/')).text();
+const footer = (home.match(/<footer[\s\S]*<\/footer>/) || [])[0] || '';
+for (const legal of ['/privacy/', '/terms/']) {
+  if (!footer.includes(`href="${legal}"`)) fail(legal, 'must be linked from the footer');
 }
+
+/* Every retired URL redirects rather than 404s. These carry existing equity. */
+const REDIRECTS = {
+  '/gtm-engine/': '/',
+  '/revenue-infrastructure/': '/',
+  '/training/': '/',
+  '/ai-training/': '/',
+  '/software-development/': '/',
+  '/book/': '/',
+  '/contact/': '/',
+  '/lab/': '/',
+  '/lab/what-is-revenue-infrastructure/': '/',
+  '/pricing/': '/',
+  '/sign-up/': '/',
+  '/case-studies-and-proofs/': '/',
+  '/venture-partnerships/': '/about/',
+};
+for (const [from, to] of Object.entries(REDIRECTS)) {
+  const res = await fetch(BASE + from, { redirect: 'manual' });
+  if (res.status !== 301 && res.status !== 308) { fail(from, `expected a permanent redirect, got ${res.status}`); continue; }
+  const loc = (res.headers.get('location') || '').replace(BASE, '');
+  if (loc.replace(/\/$/, '') !== to.replace(/\/$/, '')) fail(from, `redirects to ${loc}, expected ${to}`);
+}
+
 const robots = await (await fetch(BASE + '/robots.txt')).text();
 const sitemap = await (await fetch(BASE + '/sitemap.xml')).text();
 const urls = (sitemap.match(/<loc>/g) || []).length;
+const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
+for (const retired of Object.keys(REDIRECTS)) {
+  if (locs.some((l) => l.endsWith(retired))) fail('/sitemap.xml', `advertises retired URL ${retired}`);
+}
 if (ENV === 'staging') { if (/Sitemap:/i.test(robots)) fail('/robots.txt', 'staging must not advertise sitemap'); if (urls) fail('/sitemap.xml', 'staging sitemap must be empty'); if (/Disallow: \/\s*$/m.test(robots)) fail('/robots.txt', 'staging must stay crawlable so noindex is seen'); }
 else { if (!/Sitemap: https:\/\/saleslights\.com\/sitemap\.xml/.test(robots)) fail('/robots.txt', 'missing sitemap'); if (urls !== routes.length) fail('/sitemap.xml', `expected ${routes.length} urls, got ${urls}`); }
 const nf = await fetch(BASE + '/definitely-missing/'); if (nf.status !== 404) fail('/definitely-missing/', `status ${nf.status}`);
@@ -73,6 +133,6 @@ if (hp.status !== 400) fail('/api/subscribe/', `honeypot ${hp.status}`);
 const bad = await fetch(BASE + '/api/contact/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', email: 'nope' }) });
 if (bad.status !== 400) fail('/api/contact/', `malformed ${bad.status}`);
 
-console.log(`${routes.length} routes checked against ${BASE} (${ENV})`);
+console.log(`${routes.length} routes + ${Object.keys(REDIRECTS).length} redirects checked against ${BASE} (${ENV})`);
 if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
 console.log('PASS');

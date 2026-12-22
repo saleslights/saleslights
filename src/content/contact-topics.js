@@ -1,6 +1,7 @@
 // Shared by the visible selector, query preselection and strict API validation.
 // Preserve legacy values so existing campaign links remain valid.
 export const CONTACT_TOPICS = [
+  ['linda-platform', 'Saleslights Linda platform'],
   ['gtm-engine', 'GTM Engine & Sales Professional (retainer)'],
   ['revenue-infrastructure', 'Revenue infrastructure implementation'],
   ['training', 'Sales Training'],
