@@ -7,36 +7,53 @@
  * difference: a slim icon rail down the left side, so the panel reads as a
  * platform rather than as a chatbot.
  *
- * WHERE THE WORKFLOW GOES, AND WHY. The brief requires the process to be
- * visible without cluttering the transcript, and lets me choose. I put it
- * BESIDE the transcript as a numbered step rail, not inline and not collapsed:
- *  - Inline in the transcript is what the brief rules out: it doubles the
- *    message count and buries the conversation under machinery.
+ * STEPWISE PLAYBACK. The run advances one step at a time under the reader's
+ * control instead of dumping the whole transcript at once: each advance
+ * reveals the next message AND marks the matching step in the rail, so the
+ * conversation and the process move together. It is click-driven and never
+ * auto-plays, which is also why it needs no `prefers-reduced-motion`
+ * special-casing — nothing moves unless the reader asks it to.
+ *
+ * The LAYOUT is deliberately unchanged from the reviewed design: same shell,
+ * same rail, same split, same step rail, same outcome block. Only the
+ * disclosure paragraph was removed and the playback controls added.
+ *
+ * WHERE THE WORKFLOW GOES, AND WHY. The process sits BESIDE the transcript as
+ * a numbered step rail, not inline and not collapsed:
+ *  - Inline doubles the message count and buries the conversation under
+ *    machinery.
  *  - Collapsed behind a disclosure hides the single most persuasive thing on
- *    the page. A buyer comparing platforms is there to see the process; making
- *    them click for it costs more than it saves.
+ *    the page from a buyer who came specifically to see the process.
  *  - Beside it, the transcript stays readable as a conversation while the
  *    steps stay legible as a process, and the human-decision step can be
- *    marked in the rail where it is impossible to miss.
- * Below 900px the rail stacks under the transcript in source order, so the
+ *    marked where it is impossible to miss.
+ * Below 980px the rail stacks under the transcript in source order, so the
  * reading order is request, conversation, process, outcome either way.
  *
- * Honesty: every run is labelled a scripted demonstration, carries no client
- * name and no metric, and ends at a human decision. See src/content/linda.js.
+ * Honesty: the section is labelled "Demonstration" in its own eyebrow, carries
+ * no client name and no metric, and every run ends at a human decision.
  */
 
 import { useState } from 'react';
-import { DEMO_DISCLOSURE, RAIL, RUNS } from '../content/linda';
+import { RAIL, RUNS } from '../content/linda';
 
 export default function LindaDemo() {
   const [activeId, setActiveId] = useState(RUNS[0].id);
   const [surface, setSurface] = useState('workflows');
+  const [shown, setShown] = useState(1);
   const run = RUNS.find((r) => r.id === activeId) || RUNS[0];
+  const total = run.transcript.length;
+  const atEnd = shown >= total;
+
+  /* Switching run resets playback: a half-played run under a new heading reads
+     as a rendering bug. */
+  function pick(id) {
+    setActiveId(id);
+    setShown(1);
+  }
 
   return (
     <div className="linda-demo">
-      <p className="demo-disclosure" role="note">{DEMO_DISCLOSURE}</p>
-
       <div className="demo-shell">
         {/* Slim icon rail: the platform's real surfaces. Icons only, labelled. */}
         <nav className="demo-rail" aria-label="Platform surfaces">
@@ -72,11 +89,11 @@ export default function LindaDemo() {
                 aria-controls={`panel-${r.id}`}
                 tabIndex={r.id === activeId ? 0 : -1}
                 className={`demo-tab${r.id === activeId ? ' is-active' : ''}`}
-                onClick={() => setActiveId(r.id)}
+                onClick={() => pick(r.id)}
                 onKeyDown={(event) => {
                   const i = RUNS.findIndex((x) => x.id === activeId);
-                  if (event.key === 'ArrowRight') setActiveId(RUNS[(i + 1) % RUNS.length].id);
-                  if (event.key === 'ArrowLeft') setActiveId(RUNS[(i - 1 + RUNS.length) % RUNS.length].id);
+                  if (event.key === 'ArrowRight') pick(RUNS[(i + 1) % RUNS.length].id);
+                  if (event.key === 'ArrowLeft') pick(RUNS[(i - 1 + RUNS.length) % RUNS.length].id);
                 }}
               >
                 {r.family}
@@ -94,8 +111,8 @@ export default function LindaDemo() {
 
             <div className="demo-split">
               <div className="demo-thread">
-                <ol className="demo-transcript">
-                  {run.transcript.map((line, i) => (
+                <ol className="demo-transcript" aria-live="polite">
+                  {run.transcript.slice(0, shown).map((line, i) => (
                     <li
                       key={`${run.id}-${i}`}
                       className={`demo-line demo-${line.who}${line.outcome ? ' demo-line-outcome' : ''}`}
@@ -105,21 +122,50 @@ export default function LindaDemo() {
                     </li>
                   ))}
                 </ol>
+
+                <div className="demo-controls">
+                  <p className="demo-progress">Step {shown} of {total}</p>
+                  <div className="demo-buttons">
+                    <button
+                      type="button"
+                      className="button demo-next"
+                      onClick={() => (atEnd ? setShown(1) : setShown(shown + 1))}
+                    >
+                      {atEnd ? 'Run it again' : 'Next step'}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-link demo-back"
+                      onClick={() => setShown(Math.max(1, shown - 1))}
+                      disabled={shown === 1}
+                    >
+                      Back
+                    </button>
+                    {!atEnd && (
+                      <button type="button" className="text-link demo-skip" onClick={() => setShown(total)}>
+                        Skip to the end
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="demo-steps" aria-label="The process this run followed">
                 <p className="eyebrow">The process it followed</p>
                 <ol>
-                  {run.steps.map((s) => (
-                    <li key={s.n} className={s.human ? 'is-human' : ''}>
-                      <span className="demo-step-n">{s.n}</span>
-                      <span className="demo-step-body">
-                        <strong>{s.title}</strong>
-                        <span className="muted small">{s.detail}</span>
-                        {s.human && <span className="demo-human-tag">Human decision</span>}
-                      </span>
-                    </li>
-                  ))}
+                  {run.steps.map((s, i) => {
+                    const state = i < shown - 1 ? 'is-done' : i === shown - 1 ? 'is-current' : 'is-ahead';
+                    return (
+                      <li key={s.n} className={`${s.human ? 'is-human ' : ''}${state}`}>
+                        <span className="demo-step-n" aria-hidden="true">{s.n}</span>
+                        <span className="demo-step-body">
+                          <strong>{s.title}</strong>
+                          <span className="muted small">{s.detail}</span>
+                          {s.human && <span className="demo-human-tag">Human decision</span>}
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ol>
               </div>
             </div>

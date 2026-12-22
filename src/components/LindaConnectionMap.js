@@ -48,6 +48,22 @@ const EDGE_LABEL = {
   requires: 'requires',
 };
 
+/* Plain-language phrasing for the reader. The taxonomy keys above are the
+   ported contract and stay as they are; these are only what gets displayed,
+   because "carries" and "derives" mean nothing to a buyer. */
+const EDGE_PHRASE = {
+  step: 'is owned by',
+  carries: 'applies',
+  derives: 'is built from',
+  requires: 'depends on',
+};
+const EDGE_PHRASE_IN = {
+  step: 'owns',
+  carries: 'is applied by',
+  derives: 'feeds',
+  requires: 'is depended on by',
+};
+
 /* Kind layers: workflows sit above agents, above skills, above connectors. */
 const LAYER_Y = { workflow: 1.6, agent: 0.55, skill: -0.55, connector: -1.6 };
 
@@ -73,6 +89,15 @@ function statusLabel(status) {
 }
 
 const kindLabel = (kind) => KIND_LABEL[kind] || 'Node';
+
+/* What each kind MEANS at this level, so the inspector explains the shape of
+   the thing rather than naming an internal category. */
+const KIND_MEANING = {
+  workflow: 'An outcome the business gets',
+  agent: 'Who owns that outcome',
+  skill: 'The judgement that makes it trustworthy',
+  connector: 'A system of record it depends on',
+};
 const edgeLabel = (kind) => EDGE_LABEL[kind] || String(kind || 'edge');
 
 /* ------------------------------------------------------------------ layout
@@ -95,7 +120,7 @@ function layoutGraph(payload) {
       kind: node.kind,
       label: node.label,
       status: node.status,
-      note: node.note,
+      outcome: node.outcome,
       degree: typeof node.degree === 'number' ? node.degree : 0,
       x: 0,
       y: 0,
@@ -649,10 +674,11 @@ export default function LindaConnectionMap({ payload, caption }) {
     ? edges
       .filter((e) => e.from === focusNode.id || e.to === focusNode.id)
       .map((e) => {
-        const otherId = e.from === focusNode.id ? e.to : e.from;
+        const outgoing = e.from === focusNode.id;
+        const otherId = outgoing ? e.to : e.from;
         const other = index[otherId] !== undefined ? positions[index[otherId]] : null;
-        const dir = e.from === focusNode.id ? '→' : '←';
-        return `${dir} ${edgeLabel(e.kind)} ${other ? other.label : otherId}`;
+        const phrase = outgoing ? EDGE_PHRASE[e.kind] : EDGE_PHRASE_IN[e.kind];
+        return `${phrase || edgeLabel(e.kind)} ${other ? other.label : otherId}`;
       })
     : [];
 
@@ -694,9 +720,9 @@ export default function LindaConnectionMap({ payload, caption }) {
           <>
             <div className="map-inspector-head">
               <strong>{focusNode.label}</strong>
-              <span className={`map-kind map-kind-${focusNode.kind}`}>{kindLabel(focusNode.kind)}</span>
+              <span className={`map-kind map-kind-${focusNode.kind}`}>{KIND_MEANING[focusNode.kind] || kindLabel(focusNode.kind)}</span>
             </div>
-            <p className="muted small">{statusLabel(focusNode.status)}{focusNode.note ? ` · ${focusNode.note}` : ''}</p>
+            {focusNode.outcome && <p className="map-outcome">{focusNode.outcome}</p>}
             {focusEdges.length > 0 && (
               <ul className="map-inspector-edges">
                 {focusEdges.map((line) => <li key={line}>{line}</li>)}
@@ -710,47 +736,55 @@ export default function LindaConnectionMap({ payload, caption }) {
 
       {caption && <p className="muted small map-caption">{caption}</p>}
 
-      {/* Accessible DOM fallback: the same nodes and edges, keyboard-navigable. */}
-      <div className="map-list">
-        <h3 className="map-list-head">The same example as a list</h3>
-        {['workflow', 'agent', 'skill', 'connector'].map((kind) => {
-          const group = positions.filter((n) => n.kind === kind);
-          if (!group.length) return null;
-          return (
-            <div key={kind}>
-              <h4 className="map-list-kind">{kindLabel(kind)} ({group.length})</h4>
-              <ul>
-                {group.map((node) => (
-                  <li key={node.id}>
-                    <span
-                      className={`map-list-item map-list-${node.kind}`}
-                      tabIndex={0}
-                      onFocus={() => setFocus(node.id)}
-                      onBlur={() => setFocus(null)}
-                      onMouseEnter={() => setFocus(node.id)}
-                    >
-                      <strong>{node.label}</strong>
-                      <span className="muted small">{statusLabel(node.status)}{node.note ? ` · ${node.note}` : ''}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-        <h4 className="map-list-kind">Dependencies ({edges.length})</h4>
-        <ul className="map-list-edges">
-          {edges.map((e) => {
-            const from = index[e.from] !== undefined ? positions[index[e.from]] : null;
-            const to = index[e.to] !== undefined ? positions[index[e.to]] : null;
+      {/* Accessible text equivalent of the canvas, COLLAPSED by default.
+          The owner asked for the long printed list off the page, and a wall of
+          every node and edge was genuinely ugly. It is not deleted, because the
+          canvas must never be the only way to read the data: <details> keeps it
+          in the DOM, reachable by screen readers and openable from the keyboard,
+          while costing the sighted reader one line instead of forty. */}
+      <details className="map-list">
+        <summary>Read the map as text</summary>
+        <div className="map-list-body">
+          {['workflow', 'agent', 'skill', 'connector'].map((kind) => {
+            const group = positions.filter((n) => n.kind === kind);
+            if (!group.length) return null;
             return (
-              <li key={`${e.from}-${e.kind}-${e.to}`}>
-                {edgeLabel(e.kind)}: {from ? from.label : e.from} → {to ? to.label : e.to}
-              </li>
+              <div key={kind}>
+                <h4 className="map-list-kind">{KIND_MEANING[kind] || kindLabel(kind)} ({group.length})</h4>
+                <ul>
+                  {group.map((node) => (
+                    <li key={node.id}>
+                      <span
+                        className={`map-list-item map-list-${node.kind}`}
+                        tabIndex={0}
+                        onFocus={() => setFocus(node.id)}
+                        onBlur={() => setFocus(null)}
+                        onMouseEnter={() => setFocus(node.id)}
+                      >
+                        <strong>{node.label}</strong>
+                        <span className="muted small">{node.outcome || statusLabel(node.status)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             );
           })}
-        </ul>
-      </div>
+          <h4 className="map-list-kind">How they connect ({edges.length})</h4>
+          <ul className="map-list-edges">
+            {edges.map((e) => {
+              const from = index[e.from] !== undefined ? positions[index[e.from]] : null;
+              const to = index[e.to] !== undefined ? positions[index[e.to]] : null;
+              return (
+                <li key={`${e.from}-${e.kind}-${e.to}`}>
+                  {from ? from.label : e.from} {EDGE_PHRASE[e.kind] || edgeLabel(e.kind)} {to ? to.label : e.to}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </details>
+
     </div>
   );
 }
