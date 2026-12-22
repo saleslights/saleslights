@@ -2,10 +2,9 @@ import Link from 'next/link';
 import LindaDemo from '../components/LindaDemo';
 import LindaConnectionMap from '../components/LindaConnectionMap';
 import ContactForm from '../components/ContactForm';
-import BookInvoiceForm from '../components/BookInvoiceForm';
 import JsonLd, { ORG_ID } from '../components/JsonLd';
 import { MAP_PAYLOAD } from '../content/linda';
-import { BOOK, LINDA, SURFACES } from '../content/site';
+import { LINDA, SURFACES } from '../content/site';
 import { pageMeta } from '../content/seo';
 import { absolute } from '../lib/env';
 
@@ -27,6 +26,26 @@ export default function LindaPlatform() {
               <a className="button" href="#demo">See it work</a>
               <a className="text-link" href="#deploy">How it is deployed</a>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section tight white" id="answer">
+        <div className="wrap">
+          <div className="answer-block">
+            <p className="eyebrow">What it is</p>
+            <h2>What is Saleslights Linda?</h2>
+            <p className="answer-lede">
+              Saleslights Linda is a self-hosted AI agent platform. It runs the agents, skills and
+              workflows a business actually needs, deployed to the customer&rsquo;s own instance and
+              operated by Saleslights, with a person approving the decisions that matter.
+            </p>
+            <p className="muted">
+              Built on the Hermes agent framework (Nous Research infrastructure), Saleslights Linda
+              adds the platform, the operating method and the execution on top &mdash; positioning
+              it for teams evaluating white-label AI agents, managed AI agents, or AI agents for
+              business operations, rather than a framework to self-install.
+            </p>
           </div>
         </div>
       </section>
@@ -127,29 +146,6 @@ export default function LindaPlatform() {
         </div>
       </section>
 
-      {/* The paid working session. /book/ was retired in the teardown, so this
-          block is its surviving surface and the ONLY place a price appears. */}
-      <section className="section soft" id="book">
-        <div className="wrap split top">
-          <div className="copy">
-            <p className="eyebrow">Work with Nick directly</p>
-            <h2>{BOOK.name}.</h2>
-            <p className="lede">{BOOK.summary}</p>
-            <p className="price">{BOOK.price}<small>{BOOK.duration} working session</small></p>
-            <ol className="steps">
-              {BOOK.steps.map((step) => <li key={step}>{step}</li>)}
-            </ol>
-          </div>
-          <div className="copy">
-            <p className="eyebrow">Good for</p>
-            <ul className="checks">
-              {BOOK.goodFor.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-            <BookInvoiceForm />
-          </div>
-        </div>
-      </section>
-
       <section className="closing" id="contact">
         <div className="wrap closing-inner">
           <div>
@@ -178,6 +174,25 @@ export default function LindaPlatform() {
         url: absolute('/'),
         publisher: { '@id': ORG_ID },
         description: LINDA.schemaDescription,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', description: 'Scoped per deployment; no list price.' },
+      }} />
+      <JsonLd data={{
+        '@type': 'FAQPage',
+        mainEntity: LINDA.faq.map(([q, a]) => ({
+          '@type': 'Question',
+          name: q,
+          acceptedAnswer: { '@type': 'Answer', text: a },
+        })),
+      }} />
+      <JsonLd data={{
+        '@type': 'WebPage',
+        '@id': `${absolute('/')}#webpage`,
+        url: absolute('/'),
+        isPartOf: { '@id': ORG_ID },
+        speakable: {
+          '@type': 'SpeakableSpecification',
+          cssSelector: ['#answer h2', '#answer .answer-lede', '.human-boundary'],
+        },
       }} />
     </>
   );

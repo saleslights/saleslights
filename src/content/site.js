@@ -5,11 +5,11 @@
  * served the retired pages have been removed rather than left as dead exports.
  * Pricing history still lives in research/truth/pricing-evidence.json.
  *
- * PRICE NOTE: the paid working session survived the teardown. /book/ is gone,
- * so its surviving surface is the booking block on the homepage (/#book) and
- * the session price is shown THERE AND NOWHERE ELSE — the same
- * one-surface-only rule the retired /book/ page carried, which
- * scripts/verify-routes.mjs asserts. Do not add a price to any other page.
+ * PRICE NOTE: no price appears anywhere on the site. The paid session was
+ * retired, then briefly restored, then retired again — final state is no
+ * paid-session surface and no price on any page. scripts/verify-routes.mjs
+ * asserts no price string is rendered. Do not reintroduce a price without
+ * the owner's say-so.
  *
  * NAMING: the product is "Saleslights Linda" in all public copy — never bare
  * "Linda". The house-brand form keeps it distinct from the separately funded
@@ -33,31 +33,6 @@ export const NAV = [
   { href: '/', label: 'Linda AI Platform' },
   { href: '/about/', label: 'About' },
 ];
-
-/* The paid working session. Billed through Mercury (Saleslights Inc.), not
-   Stripe: the form posts to /api/book, which raises and emails the invoice.
-   The former Stripe products and payment link are archived -- do not
-   reintroduce them. Price verified against the live product 2026-10-23. */
-export const BOOK = {
-  name: 'Book Time With Nick',
-  duration: '1 hour',
-  price: '$500',
-  /* Shown on the homepage booking block only. Keep every other CTA unpriced. */
-  cta: 'Book time with Nick',
-  summary:
-    'A focused working session with Nick Krause on go-to-market strategy, revenue infrastructure, sales execution or AI-enabled growth systems.',
-  steps: [
-    'Request the invoice. Saleslights Inc. emails it to you through Mercury.',
-    'Pay by ACH debit or bank transfer, then pick a time on Nick’s calendar.',
-    'Bring the problem. Leave with a point of view and next steps.',
-  ],
-  goodFor: [
-    'Pressure-testing a go-to-market plan before you hire or spend',
-    'Diagnosing why outbound, calls or pipeline have stalled',
-    'Scoping an AI, RevOps or automation build',
-    'Deciding whether a Saleslights engagement is the right fit',
-  ],
-};
 
 export const LINDA = {
   introCall: LINKS.introCall,

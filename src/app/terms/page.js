@@ -9,8 +9,6 @@ export default function Terms() {
         <p className="eyebrow">Legal</p>
         <h1>Website terms</h1>
         <p className="muted">Draft for owner and counsel review. Last updated October 23, 2026.</p>
-        <h2>Book Time With Nick</h2>
-        <p>A purchased session is one hour by video call, scheduled through the calendar link shown after payment. If you cannot attend, reschedule through the confirmation email at least 24 hours in advance.</p>
         <h2>Engagements</h2>
         <p>Programs, implementations and training are governed by a separate signed agreement or order form. Prices on this site are estimates in U.S. dollars until confirmed in writing.</p>
         <h2>No guarantees</h2>

@@ -52,9 +52,7 @@ const nextConfig = {
       ...toHome.map((source) => ({ source, destination: '/', statusCode: 301 })),
       // Retired AI Lab posts: wildcard so no individual post 404s.
       { source: '/lab/:slug*', destination: '/', statusCode: 301 },
-      // The paid session survived the teardown; its surface is now /#book, so
-      // existing inbound booking links land on the booking block, not the top.
-      { source: '/book', destination: '/#book', statusCode: 301 },
+      { source: '/book', destination: '/', statusCode: 301 },
       { source: '/venture-partnerships', destination: '/about/', statusCode: 301 },
     ];
   },
