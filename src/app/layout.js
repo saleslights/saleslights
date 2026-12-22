@@ -6,11 +6,11 @@ import { CANONICAL_ORIGIN, IS_PRODUCTION, SITE_URL } from '../lib/env';
 import { LINKS } from '../content/site';
 
 const DESCRIPTION =
-  'Saleslights is an AI-native venture operator partnering with domain founders to build and operate businesses with a shared AI engine, starting with revenue.';
+  'Saleslights Linda builds and runs the agents, skills and workflows a business actually needs. Deployed to your own instance and operated with you.';
 
 export const metadata = {
   metadataBase: new URL(CANONICAL_ORIGIN),
-  title: { default: 'Saleslights — Build real businesses. Operate with AI.', template: '%s | Saleslights' },
+  title: { default: 'Saleslights Linda — AI agent platform, deployed for you', template: '%s | Saleslights' },
   description: DESCRIPTION,
   applicationName: 'Saleslights',
   authors: [{ name: 'Nick Krause', url: `${CANONICAL_ORIGIN}/about/` }],
@@ -26,7 +26,7 @@ export const metadata = {
     type: 'website',
     siteName: 'Saleslights',
     url: CANONICAL_ORIGIN,
-    title: 'Saleslights — Build real businesses. Operate with AI.',
+    title: 'Saleslights Linda — AI agent platform, deployed for you',
     description: DESCRIPTION,
     locale: 'en_US',
     images: [{ url: '/brand/og-default-1200x630.png', width: 1200, height: 630, alt: 'Saleslights' }],
@@ -53,7 +53,7 @@ const ORG = {
   address: { '@type': 'PostalAddress', addressLocality: 'New York', addressRegion: 'NY', addressCountry: 'US' },
   founder: { '@id': PERSON_ID },
   sameAs: [LINKS.linkedin],
-  knowsAbout: ['Go-to-market engineering', 'Revenue operations', 'Sales training', 'Cold calling', 'AI search optimization', 'B2B lead generation'],
+  knowsAbout: ['AI agent platforms', 'Agent workflow orchestration', 'Go-to-market engineering', 'Revenue operations', 'Business process automation', 'AI search optimization'],
 };
 
 export default function RootLayout({ children }) {
@@ -65,7 +65,7 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <a className="skip" href="#main">Skip to content</a>
-        {!IS_PRODUCTION && <div className="staging-bar" role="note">Staging preview — not indexed. Checkout here uses Stripe test mode.</div>}
+        {!IS_PRODUCTION && <div className="staging-bar" role="note">Staging preview — not indexed. Forms here are in dry-run and send nothing.</div>}
         <Header />
         <main id="main">{children}</main>
         <Footer />
