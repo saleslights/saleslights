@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LampStudy from '../components/art/LampStudy';
 import LindaDemo from '../components/LindaDemo';
 import LindaConnectionMap from '../components/LindaConnectionMap';
 import ContactForm from '../components/ContactForm';
@@ -27,6 +28,7 @@ export default function LindaPlatform() {
               <a className="text-link" href="#deploy">How it is deployed</a>
             </div>
           </div>
+          <div className="hero-art-slot"><LampStudy /></div>
         </div>
       </section>
 
@@ -113,10 +115,6 @@ export default function LindaPlatform() {
             <p className="eyebrow">Deployment</p>
             <h2>Your own instance, not a seat in ours.</h2>
             <p className="lede">{LINDA.deployLede}</p>
-            <p className="muted">
-              Customer deployments follow the pattern <code>saleslightslinda.&lt;customername&gt;.com</code>.
-              Sherpa&rsquo;s runs at <code>saleslightslinda.thesherpa.us</code>.
-            </p>
           </div>
           <div className="copy">
             <div className="deploy-points">
