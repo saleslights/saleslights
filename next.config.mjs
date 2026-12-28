@@ -59,7 +59,20 @@ const nextConfig = {
   async headers() {
     const headers = [...security];
     if (!isProduction) headers.push({ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' });
-    return [{ source: '/:path*', headers }];
+    return [
+      {
+        source: '/:path*',
+        headers,
+      },
+      /* Self-hosted fonts were served `Cache-Control: public, max-age=0`, so all
+         three Inter Tight weights (66 KB) were revalidated on every navigation.
+         The filenames are content-stable, so they are safe to pin for a year —
+         rename the file if a weight is ever re-cut. */
+      {
+        source: '/fonts/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ];
   },
 };
 

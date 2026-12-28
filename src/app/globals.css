@@ -19,7 +19,7 @@
   --map-surface: #F2EFE6;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 108px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 108px; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 18px/1.6 var(--font); font-feature-settings: 'ss01', 'cv11'; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 img, svg { display: block; max-width: 100%; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .24em; }
@@ -113,6 +113,11 @@ ul { margin: 0; padding: 0; list-style: none; }
   .hero h1 { max-width: none; }
   .hero-copy { grid-column: 2; padding-top: 28px; }
   .hero-art-slot { grid-column: 1; grid-row: 2; }
+  /* No art rendered at all: do not reserve the empty left column. The
+     :empty rule above only fires when the slot element EXISTS and is empty;
+     a page that omits it entirely would otherwise leave half the hero blank. */
+  .hero-grid:not(:has(.hero-art-slot)) { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid:not(:has(.hero-art-slot)) .hero-copy { grid-column: 1 / -1; }
 }
 
 /* Front-door index: margin label plus three ruled entries. */
