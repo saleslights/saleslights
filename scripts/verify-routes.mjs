@@ -25,7 +25,10 @@ const MUST = {
        survives the copy change rather than quietly lapsing. */
     'Demonstration',
     'not a customer’s workspace',
-    'saleslightslinda.thesherpa.us',
+    /* The `saleslightslinda.<customername>.com` / Sherpa deployment-pattern
+       sentence was removed from the deploy section on Nick's instruction
+       (2026-12-28), so it is no longer a required-copy assertion. The
+       self-hosted / own-instance claim is still asserted below. */
     'Hermes',
     'Nous Research',
     /* AEO/GEO answer block + keyword surface (see seo-research.md §AEO). */
